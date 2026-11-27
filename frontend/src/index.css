@@ -1,0 +1,91 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #ffffff;
+  --surface-1: #f7f7f8;
+  --surface-2: #ffffff;
+  --surface-3: #f0f0f3;
+  --surface-hover: #ececf1;
+  --border-subtle: #e4e4e9;
+  --text-primary: #1a1c23;
+  --text-secondary: #4a4d57;
+  --text-muted: #8a8d98;
+  --accent-300: #a5b4fc;
+  --accent-400: #818cf8;
+  --accent-500: #6366f1;
+  --accent-600: #4f46e5;
+  --accent-700: #4338ca;
+}
+
+html.dark {
+  --bg-primary: #101114;
+  --surface-1: #16181d;
+  --surface-2: #1b1e24;
+  --surface-3: #23262e;
+  --surface-hover: #262a33;
+  --border-subtle: #2b2f39;
+  --text-primary: #eceef2;
+  --text-secondary: #b3b8c2;
+  --text-muted: #7c8290;
+  --accent-300: #b7c0ff;
+  --accent-400: #9aa5ff;
+  --accent-500: #6e7bff;
+  --accent-600: #5a63f5;
+  --accent-700: #474fd6;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Code syntax token colors */
+.code-block .token-keyword { color: #c792ea; }
+.code-block .token-string { color: #a8e28a; }
+.code-block .token-comment { color: #6a737d; font-style: italic; }
+.code-block .token-number { color: #f78c6c; }
+.code-block .token-function { color: #82aaff; }
+
+.inline-code {
+  background: var(--surface-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.1em 0.4em;
+  font-size: 0.85em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent-400);
+}
+
+html.light .code-block .token-keyword { color: #9333ea; }
+html.light .code-block .token-string { color: #16a34a; }
+html.light .code-block .token-comment { color: #6b7280; }
+html.light .code-block .token-number { color: #ea580c; }
+html.light .code-block .token-function { color: #2563eb; }
+html.light .inline-code { color: var(--accent-600); }
