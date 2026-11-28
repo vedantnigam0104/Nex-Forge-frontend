@@ -11,6 +11,7 @@ import { useChatStore } from '@/store/chatStore';
 import { useSettings } from '@/store/settingsStore';
 import { useUIStore } from '@/store/uiStore';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { useDocumentUpload } from '@/hooks/useDocumentUpload';
 import { cn } from '@/lib/utils';
 
 export const ChatPage = () => {
@@ -22,6 +23,10 @@ export const ChatPage = () => {
   const [pendingRole, setPendingRole] = useState<AssistantRole | null>(
     () => (location.state as { role?: AssistantRole } | null)?.role ?? null
   );
+
+  // Document mode picked before the conversation exists.
+  const [pendingRag, setPendingRag] = useState(false);
+  const { upload, isUploading, uploadingName } = useDocumentUpload();
 
   const conversations = useConversationStore((s) => s.conversations);
   const selectConversation = useConversationStore((s) => s.selectConversation);
@@ -47,6 +52,7 @@ export const ChatPage = () => {
 
   const role = conversation?.role ?? pendingRole ?? defaultRole;
   const memoryEnabled = conversation?.memoryEnabled ?? defaultMemory;
+  const ragEnabled = conversation ? conversation.useRag === true : pendingRag;
 
   useEffect(() => {
     selectConversation(conversationId ?? null);
@@ -62,7 +68,7 @@ export const ChatPage = () => {
       await sendMessage(conversation.id, text);
       return;
     }
-    const created = createConversation({ role });
+    const created = createConversation({ role, useRag: ragEnabled });
     navigate(`/chat/${created.id}`, { replace: true });
     await sendMessage(created.id, text);
   };
@@ -70,6 +76,17 @@ export const ChatPage = () => {
   const handleRoleChange = (next: AssistantRole) => {
     if (conversation) updateConversation(conversation.id, { role: next });
     else setPendingRole(next);
+  };
+
+  const setRag = (value: boolean) => {
+    if (conversation) updateConversation(conversation.id, { useRag: value });
+    else setPendingRag(value);
+  };
+
+  // After a successful upload, switch document answers on for this chat.
+  const handleUpload = async (file: File) => {
+    const doc = await upload(file);
+    if (doc) setRag(true);
   };
 
   return (
@@ -124,6 +141,11 @@ export const ChatPage = () => {
             onStop={stop}
             isGenerating={isGenerating}
             memoryEnabled={memoryEnabled}
+            ragEnabled={ragEnabled}
+            onToggleRag={() => setRag(!ragEnabled)}
+            onUpload={handleUpload}
+            isUploading={isUploading}
+            uploadingName={uploadingName}
             role={role}
             onRoleChange={handleRoleChange}
           />

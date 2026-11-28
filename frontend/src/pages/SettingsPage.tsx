@@ -9,18 +9,24 @@ import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { useSettings } from '@/store/settingsStore';
 import { toast } from '@/store/toastStore';
 import { cn } from '@/lib/utils';
+import { useLocation } from 'react-router-dom';
+import { DocumentsSettings } from '@/components/settings/DocumentsSettings';
 
 const tabs = [
   { id: 'general', label: 'General' },
   { id: 'personalization', label: 'Personalization' },
   { id: 'memory', label: 'Memory' },
   { id: 'system', label: 'System' },
+  { id: 'documents', label: 'Documents' },
 ] as const;
 
 type TabId = (typeof tabs)[number]['id'];
 
 export const SettingsPage = () => {
-  const [tab, setTab] = useState<TabId>('general');
+   const location = useLocation();
+  const [tab, setTab] = useState<TabId>(
+    () => (location.state as { tab?: TabId } | null)?.tab ?? 'general'
+  );
   const [resetOpen, setResetOpen] = useState(false);
   const reset = useSettings((s) => s.reset);
 
@@ -64,6 +70,7 @@ export const SettingsPage = () => {
             {tab === 'general' && <GeneralSettings />}
             {tab === 'personalization' && <PersonalizationSettings />}
             {tab === 'memory' && <MemorySettings />}
+            {tab === 'documents' && <DocumentsSettings />}
             {tab === 'system' && <SystemSettings />}
 
             <div className="pt-6 md:hidden">

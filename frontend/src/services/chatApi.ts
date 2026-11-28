@@ -22,6 +22,7 @@ export interface ChatRequest {
   experienceLevel: string;
   responseStyle: string;
   memoryEnabled: boolean;
+  useRag: boolean;
   history: { role: MessageRole; content: string }[];
 }
 
@@ -30,7 +31,7 @@ interface ChatResponse {
   response: string;
 }
 
-const readErrorMessage = async (res: Response): Promise<string> => {
+export const readErrorMessage = async (res: Response): Promise<string> => {
   try {
     const body: unknown = await res.json();
     if (body && typeof body === 'object' && 'message' in body) {

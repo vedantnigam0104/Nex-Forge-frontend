@@ -13,6 +13,12 @@ export const CHAT_TIMEOUT_MS = 150_000;
 
 export const HEALTH_TIMEOUT_MS = 6_000;
 
+/** PDF upload also runs the embedding model, which can be slow on CPU. */
+export const UPLOAD_TIMEOUT_MS = 300_000;
+
+/** Must match spring.servlet.multipart.max-file-size on the backend. */
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
 export const buildApiUrl = (path: string): string =>
   `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 

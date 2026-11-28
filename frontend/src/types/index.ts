@@ -27,6 +27,8 @@ export interface Conversation {
   updatedAt: number;
   saved: boolean;
   memoryEnabled: boolean;
+   /** Answer from the uploaded PDF documents (RAG). */
+  useRag: boolean;
   role: AssistantRole;
   messages: ChatMessage[];
 }
@@ -51,4 +53,13 @@ export interface HealthStatus {
   modelAvailable: boolean | null;
   latencyMs: number | null;
   lastCheckedAt: number;
+}
+
+/** A PDF the backend has extracted, chunked and embedded. */
+export interface UploadedDocument {
+  documentId: string;
+  fileName: string;
+  pageCount: number;
+  characterCount: number;
+  uploadedAt: number;
 }

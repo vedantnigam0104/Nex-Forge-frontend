@@ -57,6 +57,7 @@ export const useChatStore = create<ChatStore>()((set, get) => {
           experienceLevel,
           responseStyle,
           memoryEnabled: conversation.memoryEnabled,
+          useRag: conversation.useRag === true,
           history: prior.slice(-HISTORY_LIMIT).map((m) => ({ role: m.role, content: m.content })),
         },
         controller.signal

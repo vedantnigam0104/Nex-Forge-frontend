@@ -1,4 +1,4 @@
-import { Brain, Cpu, Info, SlidersHorizontal, Sparkles, X, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
+import { Brain, Cpu, FileText, Info, SlidersHorizontal, Sparkles, X, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Conversation } from '@/types';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -7,6 +7,7 @@ import { ModeSelector } from '@/components/chat/ModeSelector';
 import { getRole } from '@/config/assistant';
 import { useHealthCheck } from '@/hooks/useHealthCheck';
 import { useSettings } from '@/store/settingsStore';
+import { useDocumentStore } from '@/store/documentStore';
 import { cn } from '@/lib/utils';
 
 interface ContextPanelProps {
@@ -24,6 +25,7 @@ const SectionTitle = ({ icon, children }: { icon: React.ReactNode; children: Rea
 export const ContextPanel = ({ conversation, onClose, onUpdate }: ContextPanelProps) => {
   const navigate = useNavigate();
   const { health } = useHealthCheck();
+  const documentCount = useDocumentStore((s) => s.documents.length);
   const { programmingLanguage, experienceLevel, responseStyle } = useSettings((s) => s.settings);
 
   const messageCount = conversation?.messages.length ?? 0;
@@ -104,6 +106,31 @@ export const ContextPanel = ({ conversation, onClose, onUpdate }: ContextPanelPr
               When on, the assistant remembers the recent messages of this conversation. When off,
               every reply is generated from your latest message only.
             </p>
+          </div>
+        </section>
+                <section>
+          <SectionTitle icon={<FileText size={12} />}>Documents</SectionTitle>
+          <div className="rounded-lg border border-border-subtle bg-surface-2 p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-text-primary">Answer from PDFs</span>
+              <Switch
+                checked={conversation?.useRag === true}
+                onChange={(v) => conversation && onUpdate({ useRag: v })}
+                disabled={!conversation}
+                label="Answer from uploaded PDFs"
+              />
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
+              {documentCount === 0
+                ? 'No PDFs uploaded yet. Use the paperclip in the chat box to add one.'
+                : `${documentCount} PDF${documentCount === 1 ? '' : 's'} uploaded. Replies search all of them.`}
+            </p>
+            <button
+              onClick={() => navigate('/settings', { state: { tab: 'documents' } })}
+              className="mt-2 text-xs font-medium text-accent-400 hover:text-accent-300"
+            >
+              Manage documents
+            </button>
           </div>
         </section>
 
