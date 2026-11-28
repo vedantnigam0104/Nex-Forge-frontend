@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
       // The frontend calls "/api/..." and Vite forwards it to Spring Boot.
       proxy: {
         '/api': {
-          target: env.VITE_PROXY_TARGET || 'http://localhost:8081',
+          target: env.VITE_PROXY_TARGET,
           changeOrigin: true,
         },
       },
