@@ -12,6 +12,7 @@ import { useSettings } from '@/store/settingsStore';
 import { useUIStore } from '@/store/uiStore';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useDocumentUpload } from '@/hooks/useDocumentUpload';
+import { useDocumentStore } from '@/store/documentStore';
 import { cn } from '@/lib/utils';
 
 export const ChatPage = () => {
@@ -24,8 +25,11 @@ export const ChatPage = () => {
     () => (location.state as { role?: AssistantRole } | null)?.role ?? null
   );
 
-  // Document mode picked before the conversation exists.
+   // Document mode and PDFs picked before the conversation exists.
   const [pendingRag, setPendingRag] = useState(false);
+  const [pendingDocumentIds, setPendingDocumentIds] = useState<string[]>([]);
+  const allDocuments = useDocumentStore((s) => s.documents);
+
   const { upload, isUploading, uploadingName } = useDocumentUpload();
 
   const conversations = useConversationStore((s) => s.conversations);
@@ -54,6 +58,13 @@ export const ChatPage = () => {
   const memoryEnabled = conversation?.memoryEnabled ?? defaultMemory;
   const ragEnabled = conversation ? conversation.useRag === true : pendingRag;
 
+  
+  // Only the PDFs uploaded in this chat (not every PDF ever uploaded).
+  const attachedIds = conversation ? (conversation.documentIds ?? []) : pendingDocumentIds;
+  const attachedDocuments = attachedIds
+    .map((id) => allDocuments.find((d) => d.documentId === id))
+    .filter((d): d is NonNullable<typeof d> => d !== undefined);
+
   useEffect(() => {
     selectConversation(conversationId ?? null);
   }, [conversationId, selectConversation]);
@@ -68,7 +79,11 @@ export const ChatPage = () => {
       await sendMessage(conversation.id, text);
       return;
     }
-    const created = createConversation({ role, useRag: ragEnabled });
+        const created = createConversation({
+      role,
+      useRag: ragEnabled && pendingDocumentIds.length > 0,
+      documentIds: pendingDocumentIds,
+    });
     navigate(`/chat/${created.id}`, { replace: true });
     await sendMessage(created.id, text);
   };
@@ -83,12 +98,36 @@ export const ChatPage = () => {
     else setPendingRag(value);
   };
 
-  // After a successful upload, switch document answers on for this chat.
+   // After a successful upload, attach the PDF to this chat and switch document answers on.
   const handleUpload = async (file: File) => {
     const doc = await upload(file);
-    if (doc) setRag(true);
+    if (!doc) return;
+
+    if (conversation) {
+      updateConversation(conversation.id, {
+        documentIds: [...(conversation.documentIds ?? []), doc.documentId],
+        useRag: true,
+      });
+    } else {
+      setPendingDocumentIds((prev) => [...prev, doc.documentId]);
+      setPendingRag(true);
+    }
   };
 
+  // Detach a PDF from this chat only. Without any PDF left, document answers turn off.
+  const handleRemoveDocument = (documentId: string) => {
+    const remaining = attachedIds.filter((id) => id !== documentId);
+
+    if (conversation) {
+      updateConversation(conversation.id, {
+        documentIds: remaining,
+        useRag: remaining.length > 0 && conversation.useRag === true,
+      });
+    } else {
+      setPendingDocumentIds(remaining);
+      if (remaining.length === 0) setPendingRag(false);
+    }
+  };
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-bg-primary">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
@@ -146,6 +185,8 @@ export const ChatPage = () => {
             onUpload={handleUpload}
             isUploading={isUploading}
             uploadingName={uploadingName}
+            documents={attachedDocuments}
+            onRemoveDocument={handleRemoveDocument}
             role={role}
             onRoleChange={handleRoleChange}
           />

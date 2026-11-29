@@ -7,7 +7,9 @@ import { useSettingsStore } from './settingsStore';
 interface ConversationStore {
   conversations: Conversation[];
   activeConversationId: string | null;
- createConversation: (partial?: Partial<Pick<Conversation, 'role' | 'memoryEnabled' | 'useRag'>>) => Conversation;
+   createConversation: (
+    partial?: Partial<Pick<Conversation, 'role' | 'memoryEnabled' | 'useRag' | 'documentIds'>>
+  ) => Conversation;
   selectConversation: (id: string | null) => void;
   renameConversation: (id: string, title: string) => void;
   deleteConversation: (id: string) => void;
@@ -34,6 +36,7 @@ export const useConversationStore = create<ConversationStore>()(
           saved: false,
           memoryEnabled,
           useRag: false,
+          documentIds: [],
           role: defaultRole,
           messages: [],
           ...partial,

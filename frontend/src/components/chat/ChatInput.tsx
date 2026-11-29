@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, Square, Brain, Paperclip, FileText, Loader2, X } from 'lucide-react';
-import type { AssistantRole } from '@/types';
+import type { AssistantRole, UploadedDocument } from '@/types';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useSettings } from '@/store/settingsStore';
-import { useDocumentStore } from '@/store/documentStore';
 import { ModeSelector } from './ModeSelector';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +16,9 @@ interface ChatInputProps {
   onUpload: (file: File) => void;
   isUploading: boolean;
   uploadingName: string | null;
+  /** PDFs attached to the current chat only. */
+  documents: UploadedDocument[];
+  onRemoveDocument: (documentId: string) => void;
   role: AssistantRole;
   onRoleChange: (role: AssistantRole) => void;
 }
@@ -31,18 +33,16 @@ export const ChatInput = ({
   onUpload,
   isUploading,
   uploadingName,
+  documents,
+  onRemoveDocument,
   role,
   onRoleChange,
 }: ChatInputProps) => {
   const [text, setText] = useState('');
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const documents = useDocumentStore((s) => s.documents);
   const documentCount = documents.length;
-  // Files the user removed from this chat bar (they stay in Settings → Documents).
-  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
-  const visibleDocuments = documents.filter((d) => !dismissedIds.includes(d.documentId));
-  const showAttachments = uploadingName !== null || (ragEnabled && visibleDocuments.length > 0);
+  const showAttachments = uploadingName !== null || documentCount > 0;
   const sendOnEnter = useSettings((s) => s.settings.sendMessageOnEnter);
 
   useEffect(() => {
@@ -59,15 +59,12 @@ export const ChatInput = ({
     setText('');
   };
 
-  const removeFromBar = (documentId: string) => {
-    setDismissedIds((prev) => [...prev, documentId]);
-    // Nothing left in the bar: stop answering from documents for this chat.
-    if (visibleDocuments.length <= 1) onToggleRag();
-  };
-
   const toggleRag = () => {
-    // Turning documents back on shows every uploaded PDF in the bar again.
-    if (!ragEnabled) setDismissedIds([]);
+    // Nothing attached to this chat yet: let the user pick a PDF instead.
+    if (documentCount === 0) {
+      fileInputRef.current?.click();
+      return;
+    }
     onToggleRag();
   };
 
@@ -95,32 +92,34 @@ export const ChatInput = ({
                   </div>
                 </div>
               )}
-              {ragEnabled &&
-                visibleDocuments.map((doc) => (
-                  <div
-                    key={doc.documentId}
-                    className="flex max-w-[260px] items-center gap-2 rounded-xl border border-border-subtle bg-surface-3 px-3 py-2"
-                    title={doc.fileName}
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-500/15 text-accent-400">
-                      <FileText size={16} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-text-primary">{doc.fileName}</p>
-                      <p className="text-[11px] text-text-muted">
-                        PDF · {doc.pageCount} page{doc.pageCount === 1 ? '' : 's'}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => removeFromBar(doc.documentId)}
-                      aria-label={`Remove ${doc.fileName} from this chat`}
-                      title="Remove from this chat"
-                      className="ml-1 shrink-0 rounded-full p-1 text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
-                    >
-                      <X size={13} />
-                    </button>
+              {documents.map((doc) => (
+                <div
+                  key={doc.documentId}
+                  className={cn(
+                    'flex max-w-[260px] items-center gap-2 rounded-xl border border-border-subtle bg-surface-3 px-3 py-2',
+                    !ragEnabled && 'opacity-60'
+                  )}
+                  title={doc.fileName}
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-500/15 text-accent-400">
+                    <FileText size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-text-primary">{doc.fileName}</p>
+                    <p className="text-[11px] text-text-muted">
+                      PDF · {doc.pageCount} page{doc.pageCount === 1 ? '' : 's'}
+                    </p>
                   </div>
-                ))}
+                  <button
+                    onClick={() => onRemoveDocument(doc.documentId)}
+                    aria-label={`Remove ${doc.fileName} from this chat`}
+                    title="Remove from this chat"
+                    className="ml-1 shrink-0 rounded-full p-1 text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ))}
             </div>
           )}
           <textarea
@@ -172,8 +171,10 @@ export const ChatInput = ({
             <Tooltip
               label={
                 documentCount === 0
-                  ? 'Upload a PDF first, then answer from it'
-                  : 'Answer from your uploaded PDFs'
+                  ? 'Attach a PDF to this chat'
+                  : ragEnabled
+                    ? 'Answering from the PDFs attached to this chat'
+                    : 'Turn on answers from the attached PDFs'
               }
             >
               <button

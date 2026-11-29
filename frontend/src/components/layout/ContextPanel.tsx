@@ -7,7 +7,7 @@ import { ModeSelector } from '@/components/chat/ModeSelector';
 import { getRole } from '@/config/assistant';
 import { useHealthCheck } from '@/hooks/useHealthCheck';
 import { useSettings } from '@/store/settingsStore';
-import { useDocumentStore } from '@/store/documentStore';
+
 import { cn } from '@/lib/utils';
 
 interface ContextPanelProps {
@@ -25,7 +25,7 @@ const SectionTitle = ({ icon, children }: { icon: React.ReactNode; children: Rea
 export const ContextPanel = ({ conversation, onClose, onUpdate }: ContextPanelProps) => {
   const navigate = useNavigate();
   const { health } = useHealthCheck();
-  const documentCount = useDocumentStore((s) => s.documents.length);
+   const documentCount = conversation?.documentIds?.length ?? 0;
   const { programmingLanguage, experienceLevel, responseStyle } = useSettings((s) => s.settings);
 
   const messageCount = conversation?.messages.length ?? 0;
@@ -113,17 +113,17 @@ export const ContextPanel = ({ conversation, onClose, onUpdate }: ContextPanelPr
           <div className="rounded-lg border border-border-subtle bg-surface-2 p-3">
             <div className="flex items-center justify-between">
               <span className="text-sm text-text-primary">Answer from PDFs</span>
-              <Switch
-                checked={conversation?.useRag === true}
+                <Switch
+                checked={conversation?.useRag === true && documentCount > 0}
                 onChange={(v) => conversation && onUpdate({ useRag: v })}
-                disabled={!conversation}
+                disabled={!conversation || documentCount === 0}
                 label="Answer from uploaded PDFs"
               />
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
-              {documentCount === 0
-                ? 'No PDFs uploaded yet. Use the paperclip in the chat box to add one.'
-                : `${documentCount} PDF${documentCount === 1 ? '' : 's'} uploaded. Replies search all of them.`}
+            {documentCount === 0
+                ? 'No PDFs attached to this chat. Use the paperclip in the chat box to add one.'
+                : `${documentCount} PDF${documentCount === 1 ? '' : 's'} attached to this chat.`}
             </p>
             <button
               onClick={() => navigate('/settings', { state: { tab: 'documents' } })}

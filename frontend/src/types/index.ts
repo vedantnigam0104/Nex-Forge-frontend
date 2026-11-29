@@ -27,8 +27,10 @@ export interface Conversation {
   updatedAt: number;
   saved: boolean;
   memoryEnabled: boolean;
-   /** Answer from the uploaded PDF documents (RAG). */
+     /** Answer from the PDFs attached to this conversation (RAG). */
   useRag: boolean;
+  /** Ids of the PDFs uploaded in this conversation. */
+  documentIds: string[];
   role: AssistantRole;
   messages: ChatMessage[];
 }
