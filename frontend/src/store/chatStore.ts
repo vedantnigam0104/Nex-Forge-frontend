@@ -58,6 +58,7 @@ export const useChatStore = create<ChatStore>()((set, get) => {
           responseStyle,
           memoryEnabled: conversation.memoryEnabled,
           useRag: conversation.useRag === true && (conversation.documentIds?.length ?? 0) > 0,
+         documentIds: conversation.documentIds ?? [],
           history: prior.slice(-HISTORY_LIMIT).map((m) => ({ role: m.role, content: m.content })),
         },
         controller.signal

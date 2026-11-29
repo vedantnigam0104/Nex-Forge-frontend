@@ -8,8 +8,8 @@
  */
 export const API_BASE_URL: string = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
-/** Slightly above the backend's Ollama timeout (120 s). */
-export const CHAT_TIMEOUT_MS = 150_000;
+/** Slightly above the backend's Ollama timeout (300 s). */
+export const CHAT_TIMEOUT_MS = 330_000;
 
 export const HEALTH_TIMEOUT_MS = 6_000;
 

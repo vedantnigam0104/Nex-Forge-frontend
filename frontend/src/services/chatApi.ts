@@ -23,6 +23,7 @@ export interface ChatRequest {
   responseStyle: string;
   memoryEnabled: boolean;
   useRag: boolean;
+  documentIds: string[];
   history: { role: MessageRole; content: string }[];
 }
 
