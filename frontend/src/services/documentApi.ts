@@ -1,5 +1,6 @@
-import { UPLOAD_TIMEOUT_MS, buildApiUrl } from './apiConfig';
-import { ApiError, readErrorMessage } from './chatApi';
+import { UPLOAD_TIMEOUT_MS } from './apiConfig';
+import { apiFetch } from './apiClient';
+import { ApiError, readErrorMessage } from './http';
 
 export interface UploadResponse {
   documentId: string;
@@ -33,7 +34,7 @@ export const uploadDocument = async (file: File): Promise<UploadResponse> => {
 
   try {
     // Do not set Content-Type: the browser adds the multipart boundary itself.
-    const res = await fetch(buildApiUrl('/api/documents/upload'), {
+    const res = await apiFetch('/api/documents/upload', {
       method: 'POST',
       body,
       signal: controller.signal,
@@ -57,7 +58,7 @@ export const uploadDocument = async (file: File): Promise<UploadResponse> => {
 export const getDocumentChunks = async (documentId: string): Promise<ChunksResponse> => {
   let res: Response;
   try {
-    res = await fetch(buildApiUrl(`/api/documents/${encodeURIComponent(documentId)}/chunks`));
+    res = await apiFetch(`/api/documents/${encodeURIComponent(documentId)}/chunks`);
   } catch {
     throw new ApiError('Cannot reach the backend.');
   }

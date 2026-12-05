@@ -13,6 +13,7 @@ import { Logo } from '@/components/ui/Logo';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { ConversationList } from './ConversationList';
+import { UserMenu } from '@/components/auth/UserMenu';
 import { useConversationStore } from '@/store/conversationStore';
 import { useUIStore } from '@/store/uiStore';
 import { toast } from '@/store/toastStore';
@@ -118,6 +119,9 @@ export const Sidebar = ({ onNewChat }: SidebarProps) => {
           Quick actions
           <kbd className="ml-auto rounded bg-surface-3 px-1.5 py-0.5 text-[10px] text-text-muted">Ctrl K</kbd>
         </button>
+        <div className="mt-2 border-t border-border-subtle pt-2">
+          <UserMenu variant="sidebar" />
+        </div>
       </div>
 
       <ConfirmationDialog

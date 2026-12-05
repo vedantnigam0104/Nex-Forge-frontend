@@ -4,11 +4,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { PanelLeftOpen } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { CommandPalette } from './CommandPalette';
-import { ToastViewport } from '@/components/ui/Toast';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useUIStore } from '@/store/uiStore';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import { useTheme } from '@/hooks/useTheme';
 
 export const AppLayout = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
@@ -17,8 +15,6 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const setCommandOpen = useUIStore((s) => s.setCommandOpen);
-
-  useTheme();
 
   useKeyboardShortcuts([
     { key: 'k', meta: true, handler: () => setCommandOpen(!useUIStore.getState().commandOpen) },
@@ -74,7 +70,6 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
       </div>
 
       <CommandPalette />
-      <ToastViewport />
     </div>
   );
 };

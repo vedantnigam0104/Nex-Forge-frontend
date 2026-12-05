@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { userScopedStorage } from '@/lib/userScopedStorage';
 import type { UploadedDocument } from '@/types';
 
 interface DocumentStore {
@@ -19,7 +20,7 @@ export const useDocumentStore = create<DocumentStore>()(
     {
       name: 'dev-assistant.documents',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => userScopedStorage),
       partialize: (state) => ({ documents: state.documents }),
     }
   )

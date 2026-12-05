@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PanelLeftOpen, PanelRightOpen, Network } from 'lucide-react';
-import type { AssistantRole, Conversation } from '@/types';
+import type { AssistantRole, Conversation, UploadedDocument } from '@/types';
 import { ChatWindow } from '@/components/chat/ChatWindow';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { ContextPanel } from '@/components/layout/ContextPanel';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { UserMenu } from '@/components/auth/UserMenu';
 import { useConversationStore } from '@/store/conversationStore';
+import { useDocumentStore } from '@/store/documentStore';
 import { useChatStore } from '@/store/chatStore';
 import { useSettings } from '@/store/settingsStore';
 import { useUIStore } from '@/store/uiStore';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useDocumentUpload } from '@/hooks/useDocumentUpload';
-import { useDocumentStore } from '@/store/documentStore';
 import { cn } from '@/lib/utils';
 
 export const ChatPage = () => {
@@ -25,17 +26,17 @@ export const ChatPage = () => {
     () => (location.state as { role?: AssistantRole } | null)?.role ?? null
   );
 
-   // Document mode and PDFs picked before the conversation exists.
+  // Document mode picked before the conversation exists.
   const [pendingRag, setPendingRag] = useState(false);
-  const [pendingDocumentIds, setPendingDocumentIds] = useState<string[]>([]);
-  const allDocuments = useDocumentStore((s) => s.documents);
-
+  // PDFs uploaded before the conversation exists.
+  const [pendingDocIds, setPendingDocIds] = useState<string[]>([]);
   const { upload, isUploading, uploadingName } = useDocumentUpload();
 
   const conversations = useConversationStore((s) => s.conversations);
   const selectConversation = useConversationStore((s) => s.selectConversation);
   const updateConversation = useConversationStore((s) => s.updateConversation);
   const createConversation = useConversationStore((s) => s.createConversation);
+  const allDocuments = useDocumentStore((s) => s.documents);
 
   const defaultRole = useSettings((s) => s.settings.defaultRole);
   const defaultMemory = useSettings((s) => s.settings.memoryEnabled);
@@ -58,12 +59,11 @@ export const ChatPage = () => {
   const memoryEnabled = conversation?.memoryEnabled ?? defaultMemory;
   const ragEnabled = conversation ? conversation.useRag === true : pendingRag;
 
-  
-  // Only the PDFs uploaded in this chat (not every PDF ever uploaded).
-  const attachedIds = conversation ? (conversation.documentIds ?? []) : pendingDocumentIds;
-  const attachedDocuments = attachedIds
+  // Only the PDFs that belong to this chat.
+  const documentIds = conversation ? (conversation.documentIds ?? []) : pendingDocIds;
+  const documents = documentIds
     .map((id) => allDocuments.find((d) => d.documentId === id))
-    .filter((d): d is NonNullable<typeof d> => d !== undefined);
+    .filter((d): d is UploadedDocument => d !== undefined);
 
   useEffect(() => {
     selectConversation(conversationId ?? null);
@@ -79,11 +79,13 @@ export const ChatPage = () => {
       await sendMessage(conversation.id, text);
       return;
     }
-        const created = createConversation({
+    const created = createConversation({
       role,
-      useRag: ragEnabled && pendingDocumentIds.length > 0,
-      documentIds: pendingDocumentIds,
+      useRag: ragEnabled && pendingDocIds.length > 0,
+      documentIds: pendingDocIds,
     });
+    setPendingDocIds([]);
+    setPendingRag(false);
     navigate(`/chat/${created.id}`, { replace: true });
     await sendMessage(created.id, text);
   };
@@ -98,36 +100,37 @@ export const ChatPage = () => {
     else setPendingRag(value);
   };
 
-   // After a successful upload, attach the PDF to this chat and switch document answers on.
+  // After a successful upload, attach the PDF to this chat and switch document answers on.
   const handleUpload = async (file: File) => {
     const doc = await upload(file);
     if (!doc) return;
 
     if (conversation) {
+      // Read fresh state: the chat may have changed while the upload was running.
+      const current = useConversationStore.getState().conversations.find((c) => c.id === conversation.id);
       updateConversation(conversation.id, {
-        documentIds: [...(conversation.documentIds ?? []), doc.documentId],
+        documentIds: [...(current?.documentIds ?? []), doc.documentId],
         useRag: true,
       });
     } else {
-      setPendingDocumentIds((prev) => [...prev, doc.documentId]);
+      setPendingDocIds((ids) => [...ids, doc.documentId]);
       setPendingRag(true);
     }
   };
 
-  // Detach a PDF from this chat only. Without any PDF left, document answers turn off.
   const handleRemoveDocument = (documentId: string) => {
-    const remaining = attachedIds.filter((id) => id !== documentId);
-
+    const remaining = documentIds.filter((id) => id !== documentId);
     if (conversation) {
       updateConversation(conversation.id, {
         documentIds: remaining,
         useRag: remaining.length > 0 && conversation.useRag === true,
       });
     } else {
-      setPendingDocumentIds(remaining);
+      setPendingDocIds(remaining);
       if (remaining.length === 0) setPendingRag(false);
     }
   };
+
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-bg-primary">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
@@ -164,6 +167,7 @@ export const ChatPage = () => {
               <PanelRightOpen size={16} />
             </button>
           </Tooltip>
+          <UserMenu variant="header" />
         </div>
       </header>
 
@@ -185,7 +189,7 @@ export const ChatPage = () => {
             onUpload={handleUpload}
             isUploading={isUploading}
             uploadingName={uploadingName}
-            documents={attachedDocuments}
+            documents={documents}
             onRemoveDocument={handleRemoveDocument}
             role={role}
             onRoleChange={handleRoleChange}

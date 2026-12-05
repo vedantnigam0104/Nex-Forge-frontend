@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { userScopedStorage } from '@/lib/userScopedStorage';
 import type { Conversation } from '@/types';
 import { clearChat } from '@/services/chatApi';
 import { useSettingsStore } from './settingsStore';
@@ -7,7 +8,7 @@ import { useSettingsStore } from './settingsStore';
 interface ConversationStore {
   conversations: Conversation[];
   activeConversationId: string | null;
-   createConversation: (
+  createConversation: (
     partial?: Partial<Pick<Conversation, 'role' | 'memoryEnabled' | 'useRag' | 'documentIds'>>
   ) => Conversation;
   selectConversation: (id: string | null) => void;
@@ -83,7 +84,7 @@ export const useConversationStore = create<ConversationStore>()(
     {
       name: 'dev-assistant.conversations',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => userScopedStorage),
       partialize: (state) => ({ conversations: state.conversations }),
     }
   )
