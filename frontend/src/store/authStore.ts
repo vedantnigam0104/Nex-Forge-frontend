@@ -4,6 +4,13 @@ import { googleRequest, loginRequest, logoutRequest, registerRequest } from '@/s
 import { apiFetch } from '@/services/apiClient';
 import { ApiError, readErrorMessage } from '@/services/http';
 import {
+  changePasswordRequest,
+  fetchProfile,
+  removeAvatarRequest,
+  updateNameRequest,
+  uploadAvatarRequest,
+} from '@/services/userApi';
+import {
   clearSession,
   getSession,
   refreshSession,
@@ -30,6 +37,15 @@ interface AuthStore {
   loginWithGoogle: () => Promise<void>;
   logout: () => void;
   logoutAll: () => Promise<void>;
+  /** Re-reads the profile from the server (avatar, sign-in methods). Never throws. */
+  refreshProfile: () => Promise<void>;
+  updateName: (name: string) => Promise<void>;
+  uploadAvatar: (dataUrl: string) => Promise<void>;
+  removeAvatar: () => Promise<void>;
+  /** For accounts that already have a password. Signs out every other device. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  /** For Google-only accounts: confirms with Google, then sets a first password. */
+  setPasswordWithGoogle: (newPassword: string) => Promise<void>;
 }
 
 const SKEW_MS = 30_000;
@@ -67,6 +83,12 @@ const applySession = (session: Session | null) => {
 };
 
 const complete = (tokens: TokenResponse) => setSession(sessionFromTokens(tokens));
+
+/** Saves updated profile data into the stored session (and therefore into the store). */
+const saveUser = (user: AuthUser) => {
+  const session = getSession();
+  if (session) setSession({ ...session, user });
+};
 
 export const useAuthStore = create<AuthStore>()(() => ({
   status: 'loading',
@@ -115,6 +137,26 @@ export const useAuthStore = create<AuthStore>()(() => ({
     expectingSignOut = true;
     clearSession();
   },
+
+  refreshProfile: async () => {
+    try {
+      saveUser(await fetchProfile());
+    } catch {
+      // Offline or signed out: keep what we already have.
+    }
+  },
+
+  updateName: async (name) => saveUser(await updateNameRequest(name.trim())),
+
+  uploadAvatar: async (dataUrl) => saveUser(await uploadAvatarRequest(dataUrl)),
+
+  removeAvatar: async () => saveUser(await removeAvatarRequest()),
+
+  changePassword: async (currentPassword, newPassword) =>
+    complete(await changePasswordRequest({ currentPassword, newPassword })),
+
+  setPasswordWithGoogle: async (newPassword) =>
+    complete(await changePasswordRequest({ idToken: await getGoogleIdToken(), newPassword })),
 }));
 
 // Keeps the store in step with login, silent refresh, expiry and other tabs.

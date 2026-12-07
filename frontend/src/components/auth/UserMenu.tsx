@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronsUpDown, LogOut, MonitorOff, Settings } from 'lucide-react';
-import defaultAvatar from '@/assets/default-avatar.svg';
+import { ChevronsUpDown, LogOut, MonitorOff, Settings, User } from 'lucide-react';
+import { UserAvatar } from './UserAvatar';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { cn } from '@/lib/utils';
@@ -52,13 +52,7 @@ export const UserMenu = ({ variant }: UserMenuProps) => {
     }
   };
 
-  const avatar = (
-    <img
-      src={defaultAvatar}
-      alt=""
-      className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-border-subtle"
-    />
-  );
+  const avatar = <UserAvatar user={user} size={32} className="ring-1 ring-border-subtle" />;
 
   return (
     <div ref={rootRef} className="relative">
@@ -105,6 +99,14 @@ export const UserMenu = ({ variant }: UserMenuProps) => {
             <p className="truncate text-xs text-text-muted">{user.email}</p>
           </div>
           <div className="my-1 h-px bg-border-subtle" />
+          <MenuItem
+            icon={<User size={15} />}
+            label="Profile"
+            onClick={() => {
+              setOpen(false);
+              navigate('/profile');
+            }}
+          />
           <MenuItem
             icon={<Settings size={15} />}
             label="Settings"

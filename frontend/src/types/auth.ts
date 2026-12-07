@@ -4,6 +4,14 @@ export interface AuthUser {
   name: string;
   email: string;
   role: string;
+  /** Uploaded avatar (data URL) or the Google photo. Empty means "use the default avatar". */
+  avatarUrl?: string | null;
+  hasCustomAvatar?: boolean;
+  /** False for accounts that only ever signed in with Google. */
+  hasPassword?: boolean;
+  googleLinked?: boolean;
+  /** ISO-8601 account creation time. */
+  createdAt?: string;
 }
 
 /** Mirrors AuthResponse / TokenPairResponse on the backend. */

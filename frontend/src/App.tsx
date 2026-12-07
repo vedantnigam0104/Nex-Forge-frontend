@@ -5,6 +5,7 @@ import { ToastViewport } from '@/components/ui/Toast';
 import { AuthPage } from '@/pages/AuthPage';
 import { ChatPage } from '@/pages/ChatPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { ExplorePage } from '@/pages/ExplorePage';
 import { SavedChatsPage } from '@/pages/SavedChatsPage';
 import { useAuthStore } from '@/store/authStore';
@@ -42,6 +43,7 @@ function App() {
         <Route element={<Shell />}>
           <Route path="/" element={<ChatPage />} />
           <Route path="/chat/:conversationId" element={<ChatPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/saved" element={<SavedChatsPage />} />
