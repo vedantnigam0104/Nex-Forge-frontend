@@ -6,6 +6,8 @@ import type { UploadedDocument } from '@/types';
 interface DocumentStore {
   documents: UploadedDocument[];
   addDocument: (doc: UploadedDocument) => void;
+  /** Changes some fields of a document, for example when a recording finishes. */
+  updateDocument: (documentId: string, patch: Partial<UploadedDocument>) => void;
   removeDocument: (documentId: string) => void;
 }
 
@@ -14,6 +16,10 @@ export const useDocumentStore = create<DocumentStore>()(
     (set) => ({
       documents: [],
       addDocument: (doc) => set((s) => ({ documents: [doc, ...s.documents] })),
+      updateDocument: (documentId, patch) =>
+        set((s) => ({
+          documents: s.documents.map((d) => (d.documentId === documentId ? { ...d, ...patch } : d)),
+        })),
       removeDocument: (documentId) =>
         set((s) => ({ documents: s.documents.filter((d) => d.documentId !== documentId) })),
     }),

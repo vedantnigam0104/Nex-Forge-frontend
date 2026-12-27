@@ -7,6 +7,7 @@ import { CommandPalette } from './CommandPalette';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useUIStore } from '@/store/uiStore';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useAudioProcessing } from '@/hooks/useAudioProcessing';
 
 export const AppLayout = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
@@ -15,6 +16,9 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const setCommandOpen = useUIStore((s) => s.setCommandOpen);
+
+  // Keeps recordings that are still being transcribed up to date.
+  useAudioProcessing();
 
   useKeyboardShortcuts([
     { key: 'k', meta: true, handler: () => setCommandOpen(!useUIStore.getState().commandOpen) },

@@ -57,11 +57,30 @@ export interface HealthStatus {
   lastCheckedAt: number;
 }
 
-/** A PDF the backend has extracted, chunked and embedded. */
+/** Where a document's text came from. Missing means PDF (older saved documents). */
+export type DocumentSourceType = 'PDF' | 'AUDIO';
+
+/** Recordings are transcribed in the background. Missing means READY. */
+export type DocumentStatus = 'PROCESSING' | 'READY' | 'FAILED';
+
+/** What the backend is doing with a recording that is PROCESSING. */
+export type DocumentStage = 'QUEUED' | 'TRANSCRIBING' | 'INDEXING';
+
+/** A PDF or recording the backend has read, chunked and embedded. */
 export interface UploadedDocument {
   documentId: string;
   fileName: string;
+  /** 0 for recordings. */
   pageCount: number;
   characterCount: number;
   uploadedAt: number;
+  sourceType?: DocumentSourceType;
+  /** For transcribed files: whether it was a recording or a video. */
+  mediaKind?: 'audio' | 'video';
+  status?: DocumentStatus;
+  stage?: DocumentStage;
+  /** Length of a recording, in seconds. */
+  durationSeconds?: number;
+  /** Why a recording failed. */
+  errorMessage?: string;
 }
