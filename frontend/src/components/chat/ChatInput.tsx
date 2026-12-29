@@ -8,12 +8,13 @@ import {
   ACCEPT_BY_KIND,
   UPLOAD_ACCEPT,
   documentSubtitle,
-  formatTimestamp,
   isAudioDocument,
   isVideoDocument,
   type UploadKind,
 } from '@/lib/audio';
-import { isRecordingSupported, useAudioRecorder } from '@/hooks/useAudioRecorder';
+import { getRecordingSupport } from '@/hooks/useAudioRecorder';
+import { useDictation } from '@/hooks/useDictation';
+import { DictationBar } from './DictationBar.tsx';
 import { toast } from '@/store/toastStore';
 import { ModeSelector } from './ModeSelector';
 import { cn } from '@/lib/utils';
@@ -57,12 +58,27 @@ export const ChatInput = ({
   const showAttachments = uploadingName !== null || documentCount > 0;
   const sendOnEnter = useSettings((s) => s.settings.sendMessageOnEnter);
 
-  // Records from the microphone and attaches the result like any other audio file.
-  const recorder = useAudioRecorder({
-    onFinished: (file) => onUpload(file),
+  // Voice input: speak, and the words are typed into the message box.
+  const dictation = useDictation({
+    onText: (spoken) => {
+      setText((current) => {
+        const gap = current === '' || /\s$/.test(current) ? '' : ' ';
+        return `${current}${gap}${spoken}`;
+      });
+      textAreaRef.current?.focus();
+    },
     onError: (message) => toast.error(message),
   });
-  const canRecord = isRecordingSupported();
+  const dictating = dictation.state !== 'idle';
+
+  const handleMic = () => {
+    const support = getRecordingSupport();
+    if (!support.supported) {
+      toast.error(support.reason ?? 'Voice input is not available.');
+      return;
+    }
+    void dictation.start();
+  };
 
   useEffect(() => {
     const el = textAreaRef.current;
@@ -171,6 +187,16 @@ export const ChatInput = ({
               ))}
             </div>
           )}
+          {dictation.state !== 'idle' && (
+            <DictationBar
+              state={dictation.state}
+              seconds={dictation.seconds}
+              analyser={dictation.analyser}
+              noSound={dictation.noSound}
+              onConfirm={dictation.confirm}
+              onCancel={dictation.cancel}
+            />
+          )}
           <textarea
             ref={textAreaRef}
             value={text}
@@ -179,9 +205,12 @@ export const ChatInput = ({
             placeholder="Ask a development question..."
             aria-label="Message"
             rows={1}
-            className="max-h-[200px] w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-[15px] text-text-primary placeholder-text-muted outline-none"
+            className={cn(
+              'max-h-[200px] w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-[15px] text-text-primary placeholder-text-muted outline-none',
+              dictating && 'hidden'
+            )}
           />
-          <div className="flex flex-wrap items-center gap-1 px-3 pb-3">
+          <div className={cn('flex flex-wrap items-center gap-1 px-3 pb-3', dictating && 'hidden')}>
             <input
               ref={fileInputRef}
               type="file"
@@ -222,48 +251,16 @@ export const ChatInput = ({
                 <span className="block text-[11px] text-text-muted">mp4, mov, mkv, avi, up to 300 MB</span>
               </Dropdown.Item>
             </Dropdown>
-            {canRecord &&
-              (recorder.state === 'recording' ? (
-                <div className="flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 py-0.5 pl-2.5 pr-0.5 text-xs text-red-400">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" aria-hidden />
-                  <span className="tabular-nums" aria-live="off">
-                    {formatTimestamp(recorder.seconds)}
-                  </span>
-                  <Tooltip label="Stop and attach">
-                    <button
-                      onClick={recorder.stop}
-                      aria-label="Stop recording and attach it"
-                      className="rounded-full p-1.5 transition-colors hover:bg-red-500/20"
-                    >
-                      <Square size={11} fill="currentColor" />
-                    </button>
-                  </Tooltip>
-                  <Tooltip label="Discard recording">
-                    <button
-                      onClick={recorder.cancel}
-                      aria-label="Discard recording"
-                      className="rounded-full p-1.5 transition-colors hover:bg-red-500/20"
-                    >
-                      <X size={12} />
-                    </button>
-                  </Tooltip>
-                </div>
-              ) : (
-                <Tooltip label="Record audio">
-                  <button
-                    onClick={() => void recorder.start()}
-                    disabled={isUploading || recorder.state === 'starting'}
-                    aria-label="Record audio"
-                    className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {recorder.state === 'starting' ? (
-                      <Loader2 size={15} className="animate-spin" />
-                    ) : (
-                      <Mic size={15} />
-                    )}
-                  </button>
-                </Tooltip>
-              ))}
+            <Tooltip label="Voice input">
+              <button
+                onClick={handleMic}
+                disabled={isUploading}
+                aria-label="Voice input"
+                className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Mic size={15} />
+              </button>
+            </Tooltip>
             <ModeSelector role={role} onChange={onRoleChange} compact direction="up" />
             <Tooltip label={memoryEnabled ? 'Conversation memory on' : 'Conversation memory off'}>
               <span

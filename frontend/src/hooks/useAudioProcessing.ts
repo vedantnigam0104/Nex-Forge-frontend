@@ -47,6 +47,8 @@ export const useAudioProcessing = () => {
             errorMessage: undefined,
             durationSeconds: status.durationSeconds ?? undefined,
             characterCount: status.characterCount,
+            mediaKind: status.hasVideo ? 'video' : 'audio',
+            hasMedia: status.hasMedia,
           });
           const length =
             status.durationSeconds != null ? ` (${formatTimestamp(status.durationSeconds)})` : '';

@@ -77,6 +77,8 @@ export interface UploadedDocument {
   sourceType?: DocumentSourceType;
   /** For transcribed files: whether it was a recording or a video. */
   mediaKind?: 'audio' | 'video';
+  /** The original file is stored on the server, so it can be played back. */
+  hasMedia?: boolean;
   status?: DocumentStatus;
   stage?: DocumentStage;
   /** Length of a recording, in seconds. */

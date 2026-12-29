@@ -43,6 +43,10 @@ export interface AudioStatusResponse {
   characterCount: number;
   chunkCount: number;
   errorMessage: string | null;
+  /** The original was a video file. */
+  hasVideo: boolean;
+  /** The original file is stored on the server and can be played back. */
+  hasMedia: boolean;
 }
 
 export interface ChunksResponse {
@@ -172,4 +176,92 @@ export const deleteAudio = async (documentId: string): Promise<void> => {
     throw new ApiError('Cannot reach the backend. Make sure the Spring Boot server is running.');
   }
   if (!res.ok) throw new ApiError(await readErrorMessage(res), res.status);
+};
+
+/** One sentence-sized piece of a recording's transcript. */
+export interface TranscriptSegment {
+  startSeconds: number;
+  endSeconds: number;
+  text: string;
+  /** 1, 2, 3... when speakers were identified, otherwise null. */
+  speaker: number | null;
+}
+
+/** GET /api/audio/{id}/transcript */
+export interface AudioTranscript {
+  documentId: string;
+  fileName: string;
+  durationSeconds: number;
+  hasVideo: boolean;
+  hasMedia: boolean;
+  /** 0 when speakers were not identified. */
+  speakerCount: number;
+  segments: TranscriptSegment[];
+}
+
+/** 404 means the recording is older than stored transcripts. */
+export const getAudioTranscript = async (documentId: string): Promise<AudioTranscript> => {
+  let res: Response;
+  try {
+    res = await apiFetch(`/api/audio/${encodeURIComponent(documentId)}/transcript`);
+  } catch {
+    throw new ApiError('Cannot reach the backend. Make sure the Spring Boot server is running.');
+  }
+  if (!res.ok) throw new ApiError(await readErrorMessage(res), res.status);
+  return (await res.json()) as AudioTranscript;
+};
+
+/**
+ * GET /api/audio/{id}/media: the original file, for the player.
+ * A <audio>/<video> tag cannot send the login token, so it is downloaded here
+ * and played from a local blob URL.
+ */
+export const fetchMediaBlob = async (documentId: string): Promise<Blob> => {
+  let res: Response;
+  try {
+    res = await apiFetch(`/api/audio/${encodeURIComponent(documentId)}/media`);
+  } catch {
+    throw new ApiError('Cannot reach the backend. Make sure the Spring Boot server is running.');
+  }
+  if (!res.ok) throw new ApiError(await readErrorMessage(res), res.status);
+  return res.blob();
+};
+
+const TRANSCRIBE_TIMEOUT_MS = 180_000;
+
+/**
+ * POST /api/audio/transcribe: turns a short recording into text (voice input).
+ * Nothing is stored. `signal` lets the caller cancel.
+ */
+export const transcribeAudio = async (file: File, signal?: AbortSignal): Promise<string> => {
+  const body = new FormData();
+  body.append('file', file);
+
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort();
+  signal?.addEventListener('abort', forwardAbort);
+  const timer = setTimeout(() => controller.abort(), TRANSCRIBE_TIMEOUT_MS);
+
+  try {
+    const res = await apiFetch('/api/audio/transcribe', {
+      method: 'POST',
+      body,
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new ApiError(await readErrorMessage(res), res.status);
+    const data = (await res.json()) as { text?: string };
+    return (data.text ?? '').trim();
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (signal?.aborted) throw err; // the caller cancelled
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError(
+        'Turning your speech into text took too long. The speech engine may be busy with another recording.'
+      );
+    }
+    throw new ApiError('Cannot reach the backend. Make sure the Spring Boot server is running.');
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', forwardAbort);
+  }
 };
